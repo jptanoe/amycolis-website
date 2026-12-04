@@ -705,31 +705,12 @@ footer {
   <div class="section-inner">
     <div class="section-eyebrow">Suivi en temps réel</div>
     <h2 class="section-title">Suivre mon colis</h2>
-    <p class="section-sub">Entrez votre numéro de dossier et les 4 derniers chiffres du téléphone enregistré.</p>
+    <p class="section-sub">Suivez l'avancement de votre colis en temps réel : numéro de dossier et 4 derniers chiffres du téléphone enregistré.</p>
 
-    <div class="suivi-card fade-up">
-      <div class="suivi-form">
-        <div class="suivi-row">
-          <div class="suivi-field">
-            <label for="dos-num">Numéro de dossier</label>
-            <div style="display:flex;align-items:center;background:var(--off-white);border:2px solid var(--gray-light);border-radius:var(--radius);overflow:hidden;transition:var(--transition);" id="dos-wrapper">
-              <span style="padding:14px 10px 14px 16px;font-family:var(--font-display);font-weight:700;color:var(--blue-deep);white-space:nowrap;font-size:1rem;background:var(--gray-light);">ACE-</span>
-              <input type="text" id="dos-num" placeholder="000478" maxlength="12" inputmode="numeric" autocomplete="off"
-                style="border:none;background:transparent;outline:none;padding:14px 12px;font-size:1rem;font-family:var(--font-body);color:var(--text);width:100%;"
-                onfocus="document.getElementById('dos-wrapper').style.borderColor='var(--blue-bright)'"
-                onblur="document.getElementById('dos-wrapper').style.borderColor='var(--gray-light)'">
-            </div>
-          </div>
-          <div class="suivi-field">
-            <label for="tel-4">4 derniers chiffres du téléphone</label>
-            <input type="text" id="tel-4" placeholder="Ex : 7777" maxlength="4" inputmode="numeric" autocomplete="off">
-          </div>
-        </div>
-        <button class="btn-suivi" onclick="suivreColis()" id="btnSuivi">
-          🔍 Rechercher
-        </button>
-      </div>
-      <div id="suivi-result"></div>
+    <div class="suivi-card fade-up" style="text-align:center">
+      <a class="btn-suivi" href="https://amycolis.vercel.app/suivi" style="display:inline-block;text-decoration:none">
+        🔍 Suivre mon colis
+      </a>
     </div>
   </div>
 </section>
@@ -1299,24 +1280,6 @@ const STATUT_ICONS = {
 };
 
 // ===== SUIVI COLIS =====
-async function suivreColis() {
-  // Le suivi s'ouvre sur la page sécurisée de l'application (aucune donnée n'est lue depuis ce site)
-  const num = document.getElementById('dos-num').value.replace(/\D/g, '');
-  const tel4 = document.getElementById('tel-4').value.replace(/\D/g, '');
-  const resultDiv = document.getElementById('suivi-result');
-  if (!num || !tel4) { resultDiv.innerHTML = '<div class="result-error">⚠️ Veuillez remplir les deux champs.</div>'; return; }
-  if (tel4.length !== 4) { resultDiv.innerHTML = '<div class="result-error">⚠️ Les 4 derniers chiffres du téléphone sont invalides.</div>'; return; }
-  resultDiv.innerHTML = '';
-  window.location.href = 'https://amycolis.vercel.app/suivi?d=' + encodeURIComponent(num) + '#t=' + tel4;
-}
-
-// Touche Entrée pour rechercher
-document.addEventListener('keydown', function(e) {
-  if (e.key === 'Enter' && (document.activeElement.id === 'dos-num' || document.activeElement.id === 'tel-4')) {
-    suivreColis();
-  }
-});
-
 // ===== FORMULAIRE CONTACT → WHATSAPP =====
 function envoyerMessage() {
   const nom = document.getElementById('f-nom').value.trim();
