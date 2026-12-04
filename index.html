@@ -713,8 +713,8 @@ footer {
           <div class="suivi-field">
             <label for="dos-num">Numéro de dossier</label>
             <div style="display:flex;align-items:center;background:var(--off-white);border:2px solid var(--gray-light);border-radius:var(--radius);overflow:hidden;transition:var(--transition);" id="dos-wrapper">
-              <span style="padding:14px 10px 14px 16px;font-family:var(--font-display);font-weight:700;color:var(--blue-deep);white-space:nowrap;font-size:1rem;background:var(--gray-light);">ACE-2026-</span>
-              <input type="text" id="dos-num" placeholder="000001" maxlength="6" autocomplete="off"
+              <span style="padding:14px 10px 14px 16px;font-family:var(--font-display);font-weight:700;color:var(--blue-deep);white-space:nowrap;font-size:1rem;background:var(--gray-light);">ACE-</span>
+              <input type="text" id="dos-num" placeholder="000478" maxlength="12" inputmode="numeric" autocomplete="off"
                 style="border:none;background:transparent;outline:none;padding:14px 12px;font-size:1rem;font-family:var(--font-body);color:var(--text);width:100%;"
                 onfocus="document.getElementById('dos-wrapper').style.borderColor='var(--blue-bright)'"
                 onblur="document.getElementById('dos-wrapper').style.borderColor='var(--gray-light)'">
@@ -722,7 +722,7 @@ footer {
           </div>
           <div class="suivi-field">
             <label for="tel-4">4 derniers chiffres du téléphone</label>
-            <input type="text" id="tel-4" placeholder="Ex : 7777" maxlength="4" autocomplete="off">
+            <input type="text" id="tel-4" placeholder="Ex : 7777" maxlength="4" inputmode="numeric" autocomplete="off">
           </div>
         </div>
         <button class="btn-suivi" onclick="suivreColis()" id="btnSuivi">
@@ -1300,116 +1300,14 @@ const STATUT_ICONS = {
 
 // ===== SUIVI COLIS =====
 async function suivreColis() {
-  const dosNum = ('ACE-2026-' + document.getElementById('dos-num').value.trim()).toUpperCase();
-  const tel4 = document.getElementById('tel-4').value.trim();
+  // Le suivi s'ouvre sur la page sécurisée de l'application (aucune donnée n'est lue depuis ce site)
+  const num = document.getElementById('dos-num').value.replace(/\D/g, '');
+  const tel4 = document.getElementById('tel-4').value.replace(/\D/g, '');
   const resultDiv = document.getElementById('suivi-result');
-  const btn = document.getElementById('btnSuivi');
-
-  if (!dosNum || !tel4) {
-    resultDiv.innerHTML = '<div class="result-error">⚠️ Veuillez remplir les deux champs.</div>';
-    return;
-  }
-  if (tel4.length !== 4 || !/^\d{4}$/.test(tel4)) {
-    resultDiv.innerHTML = '<div class="result-error">⚠️ Les 4 derniers chiffres du téléphone sont invalides.</div>';
-    return;
-  }
-
-  btn.disabled = true;
-  btn.textContent = '🔄 Recherche en cours...';
+  if (!num || !tel4) { resultDiv.innerHTML = '<div class="result-error">⚠️ Veuillez remplir les deux champs.</div>'; return; }
+  if (tel4.length !== 4) { resultDiv.innerHTML = '<div class="result-error">⚠️ Les 4 derniers chiffres du téléphone sont invalides.</div>'; return; }
   resultDiv.innerHTML = '';
-
-  try {
-    // Requête Supabase — table dossiers
-    const resp = await fetch(
-      `${SUPABASE_URL}/rest/v1/dossiers?reference=eq.${dosNum}&select=id,reference,statut,exp_telephone,created_at`,
-      {
-        headers: {
-          'apikey': SUPABASE_ANON_KEY,
-          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
-          'Content-Type': 'application/json'
-        }
-      }
-    );
-
-    const data = await resp.json();
-
-    if (!data || data.length === 0) {
-      resultDiv.innerHTML = '<div class="result-error">❌ Dossier introuvable. Vérifiez le numéro de dossier.</div>';
-      return;
-    }
-
-    const dossier = data[0];
-
-    // Vérification 4 derniers chiffres téléphone
-    const tel = (dossier.exp_telephone || '').replace(/\D/g, '');
-    const last4 = tel.slice(-4);
-    if (last4 !== tel4) {
-      resultDiv.innerHTML = '<div class="result-error">❌ Les 4 derniers chiffres du téléphone ne correspondent pas.</div>';
-      return;
-    }
-
-    // Récupérer l'historique depuis journal_audit
-    const histResp = await fetch(
-      `${SUPABASE_URL}/rest/v1/journal_audit?dossier_id=eq.${dossier.id}&order=created_at.asc&select=action,created_at,details`,
-      {
-        headers: {
-          'apikey': SUPABASE_ANON_KEY,
-          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
-        }
-      }
-    );
-    const hist = await histResp.json();
-
-    // Afficher le résultat
-    const statutLabel = STATUT_LABELS[dossier.statut] || dossier.statut;
-    const statutIcon = STATUT_ICONS[dossier.statut] || '📦';
-    const isLivre = dossier.statut === 'livre';
-    const isAnnule = dossier.statut === 'annule';
-
-    let histHTML = '';
-    if (hist && hist.length > 0) {
-      histHTML = hist.map((h, i) => {
-        const d = new Date(h.created_at);
-        const dateStr = d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-        const timeStr = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-        return `
-          <div class="history-item">
-            <div class="history-dot ${i === hist.length - 1 ? 'first' : ''}"></div>
-            <div class="history-info">
-              <div class="history-date">${dateStr} à ${timeStr}</div>
-              <div class="history-status">${h.action || ''}</div>
-            </div>
-          </div>`;
-      }).reverse().join('');
-    } else {
-      histHTML = `<div class="history-item">
-        <div class="history-dot first"></div>
-        <div class="history-info">
-          <div class="history-date">${new Date(dossier.created_at).toLocaleDateString('fr-FR')}</div>
-          <div class="history-status">Dossier créé</div>
-        </div>
-      </div>`;
-    }
-
-    resultDiv.innerHTML = `
-      <div class="result-card">
-        <div class="result-dos-num">📋 ${dossier.reference}</div>
-        <div class="result-status ${isLivre ? 'livré' : ''} ${isAnnule ? 'annulé' : ''}">
-          ${statutIcon} ${statutLabel}
-        </div>
-        <div class="result-history">
-          <div class="result-history-title">Historique du dossier</div>
-          ${histHTML}
-        </div>
-      </div>`;
-
-  } catch (err) {
-    resultDiv.innerHTML = '<div class="result-error">❌ Erreur de connexion. Réessayez dans quelques instants.</div>';
-    console.error(err);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = '🔍 Rechercher';
-  }
+  window.location.href = 'https://amycolis.vercel.app/suivi?d=' + encodeURIComponent(num) + '#t=' + tel4;
 }
 
 // Touche Entrée pour rechercher
